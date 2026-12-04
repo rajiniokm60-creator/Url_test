@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Batch Stream Tester (5–10 Slots)</title>
+  <meta name="description" content="Standalone single-file HTML/CSS/JS batch URL iframe loader with 5–10 slots, sequential 2s delayed loading, paste list modal, and localStorage persistence." />
+  <meta property="og:title" content="Batch Stream Tester (5–10 Slots)" />
+  <meta property="og:description" content="Standalone single-file HTML/CSS/JS batch URL iframe loader with 5–10 slots, sequential 2s delayed loading, paste list modal, and localStorage persistence." />
+  <meta property="og:type" content="website" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+    }
+    h1 {
+      font-size: 1.15rem;
+      margin: 0 0 8px;
+      color: #f8fafc;
+    }
+    p.sub {
+      margin: 0 0 16px;
+      font-size: 0.88rem;
+      color: #94a3b8;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+      background: #1e293b;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+    }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: #2563eb;
+      color: #fff;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+    button:hover {
+      filter: brightness(1.1);
+    }
+    button:active {
+      transform: translateY(1px);
+    }
+    button.secondary {
+      background: #334155;
+      color: #e2e8f0;
+    }
+    button.secondary.active-slot {
+      background: #0284c7;
+      color: #fff;
+      box-shadow: 0 0 0 1px #38bdf8;
+    }
+    button.danger {
+      background: #b91c1c;
+      color: #fff;
+    }
+    .slot-badge {
+      margin-left: auto;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #38bdf8;
+      background: #0f172a;
+      border: 1px solid #334155;
+      padding: 6px 10px;
+      border-radius: 8px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #38bdf8;
+    }
+    .status-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #0f172a;
+      color: #94a3b8;
+      border: 1px solid #334155;
+    }
+    .status-label[data-status="Loaded"] {
+      color: #38bdf8;
+      border-color: #0284c7;
+    }
+    .status-label[data-status="No URL"] {
+      color: #fbbf24;
+      border-color: #92400e;
+    }
+    .status-label[data-status="Cleared"] {
+      color: #f87171;
+      border-color: #7f1d1d;
+    }
+    .url-input {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 0.8rem;
+    }
+    .url-input:focus {
+      outline: none;
+      border-color: #38bdf8;
+    }
+    .card-actions {
+      display: flex;
+      gap: 6px;
+    }
+    .card-actions button {
+      flex: 1;
+      padding: 6px 8px;
+      font-size: 0.78rem;
+    }
+    .frame-wrap {
+      width: 100%;
+      height: 190px;
+      background: #020617;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #1e293b;
+      position: relative;
+    }
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #020617;
+    }
+    .placeholder {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 12px;
+      color: #64748b;
+      font-size: 0.8rem;
+      user-select: none;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-header h2 {
+      margin: 0;
+      font-size: 1rem;
+      color: #38bdf8;
+    }
+    .modal-hint {
+      margin: 0;
+      font-size: 0.8rem;
+      color: #94a3b8;
+    }
+    .modal textarea {
+      width: 100%;
+      min-height: 200px;
+      resize: vertical;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+    .modal textarea:focus {
+      outline: none;
+      border-color: #38bdf8;
+    }
+    .modal-error {
+      font-size: 0.78rem;
+      color: #f87171;
+      min-height: 1em;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <h1>Batch Player / Page Loader (1–10 Slots)</h1>
+  <p class="sub">
+    Load 5 to 10 target page URLs in isolated iframes to test media link capture in 1DM or mobile browsers. URLs auto-save locally.
+  </p>
+
+  <div class="controls">
+    <button type="button" id="btn5Slots" class="secondary">5 Slots</button>
+    <button type="button" id="btn10Slots" class="secondary">10 Slots</button>
+    <button type="button" id="btnLoadAll">▶ Load All (2s gap)</button>
+    <button type="button" id="btnPasteList" class="secondary">📋 Paste List</button>
+    <button type="button" id="btnUnloadAll" class="danger">✖ Unload All</button>
+    <span id="slotCounter" class="slot-badge">Active: 8 Slots</span>
+  </div>
+
+  <div id="grid" class="grid"></div>
+
+  <div id="pasteModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pasteModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="pasteModalTitle">Paste URL List (1–10 Lines)</h2>
+      </div>
+      <p class="modal-hint">
+        Paste one URL per line (up to 10). Slot count and inputs will update automatically.
+      </p>
+      <textarea id="pasteTextarea" placeholder="https://example.com/stream-1&#10;https://example.com/stream-2&#10;..."></textarea>
+      <div id="pasteError" class="modal-error"></div>
+      <div class="modal-actions">
+        <button type="button" id="btnPasteClear" class="secondary">Clear Text</button>
+        <button type="button" id="btnPasteCancel" class="secondary">Cancel</button>
+        <button type="button" id="btnPasteApply">Apply URLs</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'batch_stream_urls_v1';
+      const MAX_SLOTS = 10;
+      const DEFAULT_SLOTS = 8;
+      const LOAD_DELAY_MS = 2000;
+
+      let slotCount = DEFAULT_SLOTS;
+      let urls = Array(MAX_SLOTS).fill('');
+      let statuses = Array(MAX_SLOTS).fill('Idle');
+      let loadedUrls = Array(MAX_SLOTS).fill('');
+      let batchTimers = [];
+
+      const gridEl = document.getElementById('grid');
+      const btn5Slots = document.getElementById('btn5Slots');
+      const btn10Slots = document.getElementById('btn10Slots');
+      const btnLoadAll = document.getElementById('btnLoadAll');
+      const btnPasteList = document.getElementById('btnPasteList');
+      const btnUnloadAll = document.getElementById('btnUnloadAll');
+      const slotCounter = document.getElementById('slotCounter');
+
+      const pasteModalBackdrop = document.getElementById('pasteModalBackdrop');
+      const pasteTextarea = document.getElementById('pasteTextarea');
+      const pasteError = document.getElementById('pasteError');
+      const btnPasteClear = document.getElementById('btnPasteClear');
+      const btnPasteCancel = document.getElementById('btnPasteCancel');
+      const btnPasteApply = document.getElementById('btnPasteApply');
+
+      function loadSavedUrls() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            for (let i = 0; i < MAX_SLOTS; i++) {
+              urls[i] = typeof parsed[i] === 'string' ? parsed[i] : '';
+            }
+          }
+        } catch (err) {
+          // Ignore malformed storage data
+        }
+      }
+
+      function saveUrls() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(urls));
+        } catch (err) {
+          // Ignore storage quota errors
+        }
+      }
+
+      function normalizeUrl(raw) {
+        const trimmed = (raw || '').trim();
+        if (!trimmed) return '';
+        if (/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(trimmed)) {
+          return trimmed;
+        }
+        return 'https://' + trimmed;
+      }
+
+      function clearBatchTimers() {
+        while (batchTimers.length > 0) {
+          clearTimeout(batchTimers.pop());
+        }
+        btnLoadAll.textContent = '▶ Load All (2s gap)';
+      }
+
+      function updateControlBar() {
+        btn5Slots.classList.toggle('active-slot', slotCount === 5);
+        btn10Slots.classList.toggle('active-slot', slotCount === 10);
+        slotCounter.textContent = 'Active: ' + slotCount + ' Slot' + (slotCount === 1 ? '' : 's');
+      }
+
+      function setCardStatus(index, statusText) {
+        statuses[index] = statusText;
+        const badge = document.getElementById('status-' + index);
+        if (badge) {
+          badge.textContent = statusText;
+          badge.setAttribute('data-status', statusText);
+        }
+      }
+
+      function renderFrameContent(index, urlToLoad) {
+        const wrap = document.getElementById('frame-wrap-' + index);
+        if (!wrap) return;
+        wrap.innerHTML = '';
+
+        if (!urlToLoad) {
+          const placeholder = document.createElement('div');
+          placeholder.className = 'placeholder';
+          placeholder.textContent = 'Idle — enter a URL and click Load Frame';
+          wrap.appendChild(placeholder);
+          return;
+        }
+
+        const iframe = document.createElement('iframe');
+        iframe.setAttribute('referrerpolicy', 'no-referrer');
+        iframe.setAttribute('allow', 'autoplay; encrypted-media; fullscreen');
+        iframe.src = urlToLoad;
+        wrap.appendChild(iframe);
+      }
+
+      function loadSlot(index) {
+        const input = document.getElementById('input-' + index);
+        const rawValue = input ? input.value : urls[index];
+        const normalized = normalizeUrl(rawValue);
+
+        if (!normalized) {
+          loadedUrls[index] = '';
+          renderFrameContent(index, '');
+          setCardStatus(index, 'No URL');
+          return false;
+        }
+
+        urls[index] = normalized;
+        if (input && input.value !== normalized) {
+          input.value = normalized;
+        }
+        saveUrls();
+
+        loadedUrls[index] = normalized;
+        renderFrameContent(index, normalized);
+        setCardStatus(index, 'Loaded');
+        return true;
+      }
+
+      function clearSlot(index) {
+        loadedUrls[index] = '';
+        renderFrameContent(index, '');
+        setCardStatus(index, 'Cleared');
+      }
+
+      function renderGrid() {
+        gridEl.innerHTML = '';
+        updateControlBar();
+
+        for (let i = 0; i < slotCount; i++) {
+          const card = document.createElement('div');
+          card.className = 'card';
+
+          const header = document.createElement('div');
+          header.className = 'card-header';
+
+          const title = document.createElement('span');
+          title.textContent = '#' + (i + 1);
+
+          const statusEl = document.createElement('span');
+          statusEl.className = 'status-label';
+          statusEl.id = 'status-' + i;
+          statusEl.textContent = statuses[i];
+          statusEl.setAttribute('data-status', statuses[i]);
+
+          header.appendChild(title);
+          header.appendChild(statusEl);
+
+          const input = document.createElement('input');
+          input.type = 'url';
+          input.className = 'url-input';
+          input.id = 'input-' + i;
+          input.placeholder = 'https://example.com/page-' + (i + 1);
+          input.value = urls[i];
+          input.addEventListener('input', function (e) {
+            urls[i] = e.target.value;
+            saveUrls();
+          });
+          input.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              loadSlot(i);
+            }
+          });
+
+          const actions = document.createElement('div');
+          actions.className = 'card-actions';
+
+          const btnLoad = document.createElement('button');
+          btnLoad.type = 'button';
+          btnLoad.textContent = 'Load Frame';
+          btnLoad.addEventListener('click', function () {
+            loadSlot(i);
+          });
+
+          const btnClear = document.createElement('button');
+          btnClear.type = 'button';
+          btnClear.className = 'secondary';
+          btnClear.textContent = 'Clear';
+          btnClear.addEventListener('click', function () {
+            clearSlot(i);
+          });
+
+          actions.appendChild(btnLoad);
+          actions.appendChild(btnClear);
+
+          const frameWrap = document.createElement('div');
+          frameWrap.className = 'frame-wrap';
+          frameWrap.id = 'frame-wrap-' + i;
+
+          card.appendChild(header);
+          card.appendChild(input);
+          card.appendChild(actions);
+          card.appendChild(frameWrap);
+
+          gridEl.appendChild(card);
+          renderFrameContent(i, loadedUrls[i]);
+        }
+      }
+
+      function setSlotCount(count) {
+        clearBatchTimers();
+        slotCount = Math.max(1, Math.min(MAX_SLOTS, count));
+        renderGrid();
+      }
+
+      function loadAllSequential() {
+        clearBatchTimers();
+
+        const activeIndices = [];
+        for (let i = 0; i < slotCount; i++) {
+          const val = (urls[i] || '').trim();
+          if (!val) {
+            loadedUrls[i] = '';
+            renderFrameContent(i, '');
+            setCardStatus(i, 'No URL');
+          } else {
+            activeIndices.push(i);
+          }
+        }
+
+        if (activeIndices.length === 0) {
+          return;
+        }
+
+        btnLoadAll.textContent = '▶ Loading (0/' + activeIndices.length + ')...';
+
+        activeIndices.forEach(function (slotIdx, stepIdx) {
+          const timerId = setTimeout(function () {
+            loadSlot(slotIdx);
+            const doneCount = stepIdx + 1;
+            if (doneCount >= activeIndices.length) {
+              btnLoadAll.textContent = '▶ Load All (2s gap)';
+            } else {
+              btnLoadAll.textContent = '▶ Loading (' + doneCount + '/' + activeIndices.length + ')...';
+            }
+          }, stepIdx * LOAD_DELAY_MS);
+          batchTimers.push(timerId);
+        });
+      }
+
+      function unloadAll() {
+        clearBatchTimers();
+        for (let i = 0; i < MAX_SLOTS; i++) {
+          loadedUrls[i] = '';
+          statuses[i] = 'Idle';
+        }
+        renderGrid();
+      }
+
+      function openPasteModal() {
+        pasteError.textContent = '';
+        const existing = urls.slice(0, slotCount).filter(function (u) {
+          return u.trim().length > 0;
+        });
+        pasteTextarea.value = existing.join('\n');
+        pasteModalBackdrop.classList.add('open');
+        setTimeout(function () {
+          pasteTextarea.focus();
+          pasteTextarea.select();
+        }, 10);
+      }
+
+      function closePasteModal() {
+        pasteModalBackdrop.classList.remove('open');
+      }
+
+      function applyPastedList() {
+        const lines = pasteTextarea.value
+          .split(/\r?\n/)
+          .map(function (line) {
+            return line.trim();
+          })
+          .filter(function (line) {
+            return line.length > 0;
+          })
+          .slice(0, MAX_SLOTS);
+
+        if (lines.length === 0) {
+          pasteError.textContent = 'Please paste at least 1 URL.';
+          return;
+        }
+
+        clearBatchTimers();
+
+        for (let i = 0; i < MAX_SLOTS; i++) {
+          urls[i] = i < lines.length ? lines[i] : '';
+          loadedUrls[i] = '';
+          statuses[i] = 'Idle';
+        }
+
+        saveUrls();
+        slotCount = lines.length;
+        closePasteModal();
+        renderGrid();
+      }
+
+      btn5Slots.addEventListener('click', function () {
+        setSlotCount(5);
+      });
+
+      btn10Slots.addEventListener('click', function () {
+        setSlotCount(10);
+      });
+
+      btnLoadAll.addEventListener('click', loadAllSequential);
+      btnUnloadAll.addEventListener('click', unloadAll);
+      btnPasteList.addEventListener('click', openPasteModal);
+
+      btnPasteClear.addEventListener('click', function () {
+        pasteTextarea.value = '';
+        pasteError.textContent = '';
+        pasteTextarea.focus();
+      });
+
+      btnPasteCancel.addEventListener('click', closePasteModal);
+      btnPasteApply.addEventListener('click', applyPastedList);
+
+      pasteModalBackdrop.addEventListener('click', function (e) {
+        if (e.target === pasteModalBackdrop) {
+          closePasteModal();
+        }
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && pasteModalBackdrop.classList.contains('open')) {
+          closePasteModal();
+        }
+      });
+
+      loadSavedUrls();
+      renderGrid();
+    })();
+  </script>
+</body>
+</html>

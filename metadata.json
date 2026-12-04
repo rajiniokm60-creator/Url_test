@@ -1,0 +1,6 @@
+{
+  "name": "Batch Stream Tester (5–10 Slots)",
+  "description": "Standalone single-file HTML/CSS/JS batch URL iframe loader with 5–10 slots, sequential 2s delayed loading, paste list modal, and localStorage persistence.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
