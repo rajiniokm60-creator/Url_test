@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Batch Stream Tester (5–10 Slots)</title>
-  <meta name="description" content="Standalone single-file HTML/CSS/JS batch URL iframe loader with 5–10 slots, sequential 2s delayed loading, paste list modal, and localStorage persistence." />
+  <meta name="description" content="Standalone single-file HTML/CSS/JS batch URL iframe loader with 5–10 slots, sandbox anti-redirect protection, ad/popup blocker, best-effort video autoplay, and localStorage persistence." />
   <meta property="og:title" content="Batch Stream Tester (5–10 Slots)" />
-  <meta property="og:description" content="Standalone single-file HTML/CSS/JS batch URL iframe loader with 5–10 slots, sequential 2s delayed loading, paste list modal, and localStorage persistence." />
+  <meta property="og:description" content="Standalone single-file HTML/CSS/JS batch URL iframe loader with 5–10 slots, sandbox anti-redirect protection, ad/popup blocker, best-effort video autoplay, and localStorage persistence." />
   <meta property="og:type" content="website" />
   <style>
     * { box-sizing: border-box; }
@@ -20,7 +20,6 @@
     h1 {
       font-size: 1.15rem;
       margin: 0 0 8px;
-      color: #f8fafc;
     }
     p.sub {
       margin: 0 0 16px;
@@ -38,6 +37,36 @@
       border-radius: 10px;
       border: 1px solid #334155;
     }
+    .gap-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #0f172a;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      font-size: 0.84rem;
+      color: #cbd5e1;
+    }
+    .gap-box label {
+      cursor: pointer;
+      user-select: none;
+    }
+    select, input[type="number"] {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 4px 6px;
+      font-size: 0.84rem;
+    }
+    select:focus, input[type="number"]:focus {
+      outline: none;
+      border-color: #38bdf8;
+    }
+    input[type="number"] {
+      width: 64px;
+    }
     button {
       border: none;
       border-radius: 8px;
@@ -47,13 +76,17 @@
       cursor: pointer;
       background: #2563eb;
       color: #fff;
-      transition: background 0.15s ease, opacity 0.15s ease;
+      transition: filter 0.15s ease, transform 0.1s ease;
     }
     button:hover {
       filter: brightness(1.1);
     }
     button:active {
       transform: translateY(1px);
+    }
+    button.success {
+      background: #15803d;
+      color: #fff;
     }
     button.secondary {
       background: #334155;
@@ -68,8 +101,24 @@
       background: #b91c1c;
       color: #fff;
     }
-    .slot-badge {
+    .toolbar-badges {
       margin-left: auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .shield-badge {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #4ade80;
+      background: #0f172a;
+      border: 1px solid #334155;
+      padding: 6px 10px;
+      border-radius: 8px;
+      user-select: none;
+    }
+    .toolbar-status {
       font-size: 0.8rem;
       font-weight: 600;
       color: #38bdf8;
@@ -92,34 +141,55 @@
       flex-direction: column;
       gap: 8px;
     }
+    .card.is-next {
+      border-color: #38bdf8;
+    }
     .card-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 6px;
       font-size: 0.85rem;
       font-weight: 700;
       color: #38bdf8;
     }
-    .status-label {
-      font-size: 0.75rem;
+    .card-header-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .card-shield {
+      font-size: 0.72rem;
       font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 6px;
+      color: #4ade80;
       background: #0f172a;
-      color: #94a3b8;
       border: 1px solid #334155;
+      padding: 2px 6px;
+      border-radius: 5px;
     }
-    .status-label[data-status="Loaded"] {
+    .card-header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .open-link {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: #93c5fd;
+      text-decoration: none;
+    }
+    .open-link:hover {
+      text-decoration: underline;
       color: #38bdf8;
-      border-color: #0284c7;
     }
-    .status-label[data-status="No URL"] {
-      color: #fbbf24;
-      border-color: #92400e;
+    .open-link.disabled {
+      color: #475569;
+      pointer-events: none;
     }
-    .status-label[data-status="Cleared"] {
-      color: #f87171;
-      border-color: #7f1d1d;
+    .status-text {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: #94a3b8;
     }
     .url-input {
       width: 100%;
@@ -163,11 +233,17 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      text-align: center;
-      padding: 12px;
       color: #64748b;
       font-size: 0.8rem;
+      text-align: center;
+      padding: 10px;
       user-select: none;
+    }
+    .card-meta {
+      font-size: 0.72rem;
+      color: #94a3b8;
+      line-height: 1.35;
+      min-height: 1.35em;
     }
     .modal-backdrop {
       position: fixed;
@@ -193,11 +269,6 @@
       flex-direction: column;
       gap: 10px;
       box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
-    }
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
     }
     .modal-header h2 {
       margin: 0;
@@ -240,18 +311,37 @@
   </style>
 </head>
 <body>
-  <h1>Batch Player / Page Loader (1–10 Slots)</h1>
+  <h1>🎬 Batch Player / Page Loader (1–10 Slots)</h1>
   <p class="sub">
-    Load 5 to 10 target page URLs in isolated iframes to test media link capture in 1DM or mobile browsers. URLs auto-save locally.
+    5 முதல் 10 பக்க லிங்க்குகளை ஒட்டி, வரிசையாக லோட் செய்து 1DM-இல் மீடியா லிங்க்குகள் பிடிக்கப்படுகிறதா என்று சோதிக்கவும். (Sandbox anti-redirect, ad/popup blocker &amp; best-effort autoplay active)
   </p>
 
   <div class="controls">
-    <button type="button" id="btn5Slots" class="secondary">5 Slots</button>
-    <button type="button" id="btn10Slots" class="secondary">10 Slots</button>
-    <button type="button" id="btnLoadAll">▶ Load All (2s gap)</button>
-    <button type="button" id="btnPasteList" class="secondary">📋 Paste List</button>
-    <button type="button" id="btnUnloadAll" class="danger">✖ Unload All</button>
-    <span id="slotCounter" class="slot-badge">Active: 8 Slots</span>
+    <button type="button" id="btn5Slots" class="secondary" onclick="setSlotCount(5)">5 Slots</button>
+    <button type="button" id="btn10Slots" class="secondary" onclick="setSlotCount(10)">10 Slots</button>
+
+    <div class="gap-box">
+      <label for="gapSeconds">Gap (s):</label>
+      <select id="gapPreset" onchange="syncFromPreset()" aria-label="Delay preset">
+        <option value="2">2s</option>
+        <option value="5" selected>5s</option>
+        <option value="8">8s</option>
+        <option value="10">10s</option>
+        <option value="15">15s</option>
+      </select>
+      <input id="gapSeconds" type="number" min="1" max="60" step="1" value="5" title="Seconds between slots" onchange="syncFromInput()" oninput="syncFromInput()" />
+      <span>sec</span>
+    </div>
+
+    <button type="button" class="success" onclick="loadNextSlot()">⏭ Load Next</button>
+    <button type="button" id="btnLoadAll" onclick="loadAllStaggered()">▶ Load All</button>
+    <button type="button" class="secondary" onclick="openBulkPaste()">📋 Paste List</button>
+    <button type="button" class="danger" onclick="clearAllFrames()">✖ Unload All</button>
+
+    <div class="toolbar-badges">
+      <span id="globalShield" class="shield-badge" title="Popups, ad elements, and redirect/focus hijacks blocked">🛡 Blocked: 0</span>
+      <span id="toolbarStatus" class="toolbar-status">8 Slots · Next: #1</span>
+    </div>
   </div>
 
   <div id="grid" class="grid"></div>
@@ -262,358 +352,857 @@
         <h2 id="pasteModalTitle">Paste URL List (1–10 Lines)</h2>
       </div>
       <p class="modal-hint">
-        Paste one URL per line (up to 10). Slot count and inputs will update automatically.
+        ஒவ்வொரு வரியிலும் ஒரு page_url வீதம் பேஸ்ட் செய்யவும் (1–10 லிங்க்குகள்).
       </p>
       <textarea id="pasteTextarea" placeholder="https://example.com/stream-1&#10;https://example.com/stream-2&#10;..."></textarea>
       <div id="pasteError" class="modal-error"></div>
       <div class="modal-actions">
-        <button type="button" id="btnPasteClear" class="secondary">Clear Text</button>
-        <button type="button" id="btnPasteCancel" class="secondary">Cancel</button>
-        <button type="button" id="btnPasteApply">Apply URLs</button>
+        <button type="button" class="secondary" onclick="clearPasteText()">Clear Text</button>
+        <button type="button" class="secondary" onclick="closeBulkPaste()">Cancel</button>
+        <button type="button" onclick="applyBulkPaste()">Apply URLs</button>
       </div>
     </div>
   </div>
 
   <script>
-    (function () {
-      const STORAGE_KEY = 'batch_stream_urls_v1';
-      const MAX_SLOTS = 10;
-      const DEFAULT_SLOTS = 8;
-      const LOAD_DELAY_MS = 2000;
+    const STORAGE_KEY = "batch_stream_urls_v1";
+    const MAX_SLOTS = 10;
+    const IFRAME_SANDBOX = "allow-scripts allow-same-origin allow-forms allow-presentation";
+    const IFRAME_ALLOW = "autoplay; encrypted-media; fullscreen; picture-in-picture";
 
-      let slotCount = DEFAULT_SLOTS;
-      let urls = Array(MAX_SLOTS).fill('');
-      let statuses = Array(MAX_SLOTS).fill('Idle');
-      let loadedUrls = Array(MAX_SLOTS).fill('');
-      let batchTimers = [];
+    const AD_DOMAIN_PATTERNS = [
+      "doubleclick.net", "googlesyndication.com", "googleadservices.com", "adservice.google",
+      "popads.net", "popcash.net", "propellerads.com", "adsterra.com", "exoclick.com",
+      "juicyads.com", "trafficjunky.net", "hilltopads.net", "clickadu.com", "admaven",
+      "mgid.com", "taboola.com", "outbrain.com", "adnxs.com", "criteo.com", "pubmatic.com",
+      "rubiconproject.com", "openx.net", "smartadserver.com", "onclickads", "onclkds",
+      "realsrv.com", "magsrv.com", "tsyndicate.com", "acscdn.com", "pushwhy", "yandex.ru/ads",
+      "highperformanceformat.com", "effectivegatecpm.com", "profitabledisplaynetwork", "popunder"
+    ];
 
-      const gridEl = document.getElementById('grid');
-      const btn5Slots = document.getElementById('btn5Slots');
-      const btn10Slots = document.getElementById('btn10Slots');
-      const btnLoadAll = document.getElementById('btnLoadAll');
-      const btnPasteList = document.getElementById('btnPasteList');
-      const btnUnloadAll = document.getElementById('btnUnloadAll');
-      const slotCounter = document.getElementById('slotCounter');
+    const AD_SELECTOR_LIST = [
+      "ins.adsbygoogle",
+      "[id*='google_ads']",
+      "[id*='popunder']",
+      "[class*='popunder']",
+      "[class*='popup-ad']",
+      "[id*='popup-ad']",
+      "[class*='floating-ad']",
+      "[class*='sticky-ad']",
+      "[class*='ad-banner']",
+      "[class*='ad-overlay']",
+      "[class*='ad-wrapper']",
+      "[class*='ad-container']",
+      "[id*='ad-banner']",
+      "[id*='ad-overlay']",
+      "[id*='ad-container']",
+      "[data-ad-slot]",
+      "[data-ad-client]",
+      "iframe[src*='doubleclick']",
+      "iframe[src*='googlesyndication']",
+      "iframe[src*='popads']",
+      "iframe[src*='adsterra']",
+      "iframe[src*='exoclick']",
+      "iframe[src*='propeller']"
+    ];
 
-      const pasteModalBackdrop = document.getElementById('pasteModalBackdrop');
-      const pasteTextarea = document.getElementById('pasteTextarea');
-      const pasteError = document.getElementById('pasteError');
-      const btnPasteClear = document.getElementById('btnPasteClear');
-      const btnPasteCancel = document.getElementById('btnPasteCancel');
-      const btnPasteApply = document.getElementById('btnPasteApply');
-
-      function loadSavedUrls() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return;
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) {
-            for (let i = 0; i < MAX_SLOTS; i++) {
-              urls[i] = typeof parsed[i] === 'string' ? parsed[i] : '';
-            }
-          }
-        } catch (err) {
-          // Ignore malformed storage data
-        }
+    let slotCount = 8;
+    let urls = [];
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      if (Array.isArray(saved)) {
+        urls = saved.slice(0, MAX_SLOTS).map(v => (typeof v === "string" ? v : ""));
       }
+    } catch (e) {
+      urls = [];
+    }
+    while (urls.length < MAX_SLOTS) urls.push("");
 
-      function saveUrls() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(urls));
-        } catch (err) {
-          // Ignore storage quota errors
-        }
-      }
+    let loadedFlags = Array(MAX_SLOTS).fill(false);
+    let loadedUrls = Array(MAX_SLOTS).fill("");
+    let slotMetaNotes = Array(MAX_SLOTS).fill("Sandboxed · Auto-play ready (cross-origin frames restrict direct DOM control)");
+    let slotBlockedCounts = Array(MAX_SLOTS).fill(0);
+    let slotLoadTimestamps = Array(MAX_SLOTS).fill(0);
+    let slotObservers = Array(MAX_SLOTS).fill(null);
+    let globalBlockedCount = 0;
 
-      function normalizeUrl(raw) {
-        const trimmed = (raw || '').trim();
-        if (!trimmed) return '';
-        if (/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(trimmed)) {
-          return trimmed;
-        }
-        return 'https://' + trimmed;
-      }
+    let nextIndex = 0;
+    let batchTimers = [];
+    let countdownInterval = null;
+    let batchStatusMessage = "";
+    let lastUserPointerAt = 0;
+    let lastFocusedElement = null;
 
-      function clearBatchTimers() {
-        while (batchTimers.length > 0) {
-          clearTimeout(batchTimers.pop());
-        }
-        btnLoadAll.textContent = '▶ Load All (2s gap)';
-      }
+    function isAdUrl(url) {
+      if (!url) return false;
+      const lower = String(url).toLowerCase();
+      return AD_DOMAIN_PATTERNS.some(pat => lower.includes(pat));
+    }
 
-      function updateControlBar() {
-        btn5Slots.classList.toggle('active-slot', slotCount === 5);
-        btn10Slots.classList.toggle('active-slot', slotCount === 10);
-        slotCounter.textContent = 'Active: ' + slotCount + ' Slot' + (slotCount === 1 ? '' : 's');
-      }
-
-      function setCardStatus(index, statusText) {
-        statuses[index] = statusText;
-        const badge = document.getElementById('status-' + index);
+    function recordBlocked(slotIndex, reasonCount) {
+      const amount = reasonCount || 1;
+      globalBlockedCount += amount;
+      if (typeof slotIndex === "number" && slotIndex >= 0 && slotIndex < MAX_SLOTS) {
+        slotBlockedCounts[slotIndex] += amount;
+        const badge = document.getElementById("shield-" + slotIndex);
         if (badge) {
-          badge.textContent = statusText;
-          badge.setAttribute('data-status', statusText);
+          badge.textContent = "🛡 " + slotBlockedCounts[slotIndex];
+        }
+      }
+      const globalBadge = document.getElementById("globalShield");
+      if (globalBadge) {
+        globalBadge.textContent = "🛡 Blocked: " + globalBlockedCount;
+      }
+    }
+
+    /* 1. Parent-page Anti-Redirect, Popup & Focus-Steal Guards */
+    (function installParentGuards() {
+      const nativeOpen = window.open;
+      window.open = function (targetUrl) {
+        recordBlocked(-1, 1);
+        return null;
+      };
+
+      window.addEventListener("beforeunload", function (e) {
+        const hasLoadedFrame = loadedFlags.some(Boolean);
+        if (hasLoadedFrame) {
+          e.preventDefault();
+          e.returnValue = "";
+        }
+      });
+
+      document.addEventListener("pointerdown", function (e) {
+        lastUserPointerAt = Date.now();
+        if (e.target && !e.target.closest(".frame-wrap")) {
+          lastFocusedElement = e.target;
+        }
+      }, true);
+
+      document.addEventListener("click", function (e) {
+        const anchor = e.target && e.target.closest ? e.target.closest("a") : null;
+        if (!anchor) return;
+        const isOurOpenTab = anchor.classList.contains("open-link");
+        const href = anchor.getAttribute("href") || "";
+        if (!isOurOpenTab || isAdUrl(href) || /^javascript:/i.test(href)) {
+          e.preventDefault();
+          e.stopPropagation();
+          recordBlocked(-1, 1);
+        }
+      }, true);
+
+      window.addEventListener("blur", function () {
+        const active = document.activeElement;
+        if (active && active.tagName === "IFRAME") {
+          const slotIdxAttr = active.getAttribute("data-slot-index");
+          const slotIdx = slotIdxAttr !== null ? parseInt(slotIdxAttr, 10) : -1;
+          const recentlyLoaded = slotIdx >= 0 && (Date.now() - slotLoadTimestamps[slotIdx] < 3000);
+          const userClickedFrameRecently = (Date.now() - lastUserPointerAt) < 400;
+
+          if (recentlyLoaded && !userClickedFrameRecently) {
+            recordBlocked(slotIdx, 1);
+            setTimeout(() => {
+              try {
+                active.blur();
+                window.focus();
+                if (lastFocusedElement && typeof lastFocusedElement.focus === "function") {
+                  lastFocusedElement.focus({ preventScroll: true });
+                }
+              } catch (err) {}
+            }, 0);
+          }
+        }
+      });
+    })();
+
+    function cleanDocumentAds(doc, slotIndex) {
+      if (!doc || !doc.body) return 0;
+      let cleaned = 0;
+
+      try {
+        AD_SELECTOR_LIST.forEach(selector => {
+          const nodes = doc.querySelectorAll(selector);
+          nodes.forEach(node => {
+            if (slotIndex === -1 && (node.closest(".controls") || node.closest(".grid") || node.closest(".modal-backdrop"))) {
+              return;
+            }
+            if (node.dataset && node.dataset.adBlockedHandled === "1") return;
+            node.dataset.adBlockedHandled = "1";
+            node.style.setProperty("display", "none", "important");
+            node.style.setProperty("visibility", "hidden", "important");
+            node.style.setProperty("pointer-events", "none", "important");
+            try { node.remove(); } catch (e) {}
+            cleaned++;
+          });
+        });
+
+        const candidateEls = doc.querySelectorAll("div, section, aside, iframe, a");
+        candidateEls.forEach(el => {
+          if (slotIndex === -1) {
+            if (
+              el.closest(".controls") ||
+              el.closest(".grid") ||
+              el.closest(".modal-backdrop") ||
+              el.classList.contains("modal-backdrop") ||
+              el.classList.contains("grid") ||
+              el.classList.contains("controls")
+            ) {
+              return;
+            }
+          }
+          if (el.dataset && el.dataset.adBlockedHandled === "1") return;
+
+          const tag = el.tagName;
+          if (tag === "IFRAME" && el.getAttribute("data-slot-index") !== null) return;
+
+          const src = el.getAttribute("src") || el.getAttribute("href") || "";
+          if (src && isAdUrl(src)) {
+            el.dataset.adBlockedHandled = "1";
+            el.style.setProperty("display", "none", "important");
+            try { el.remove(); } catch (e) {}
+            cleaned++;
+            return;
+          }
+
+          if (slotIndex >= 0 && (tag === "DIV" || tag === "SECTION" || tag === "ASIDE")) {
+            const style = doc.defaultView ? doc.defaultView.getComputedStyle(el) : null;
+            if (style) {
+              const z = parseInt(style.zIndex, 10);
+              const isOverlayPos = style.position === "fixed" || style.position === "absolute";
+              const hasMedia = el.querySelector("video, audio");
+              if (isOverlayPos && !isNaN(z) && z >= 999 && !hasMedia) {
+                const clsId = ((el.className || "") + " " + (el.id || "")).toLowerCase();
+                if (/ad|pop|banner|overlay|promo|sponsor|redirect|click/.test(clsId)) {
+                  el.dataset.adBlockedHandled = "1";
+                  el.style.setProperty("display", "none", "important");
+                  cleaned++;
+                }
+              }
+            }
+          }
+        });
+      } catch (e) {}
+
+      if (cleaned > 0) {
+        recordBlocked(slotIndex, cleaned);
+      }
+      return cleaned;
+    }
+
+    /* Periodic Parent & Accessible-Frame Ad/Overlay Cleanup Scanner */
+    setInterval(function () {
+      cleanDocumentAds(document, -1);
+      for (let i = 0; i < slotCount; i++) {
+        if (!loadedFlags[i]) continue;
+        const wrap = document.getElementById("wrap-" + i);
+        const iframe = wrap ? wrap.querySelector("iframe") : null;
+        if (!iframe) continue;
+        try {
+          const doc = iframe.contentDocument;
+          if (doc) {
+            cleanDocumentAds(doc, i);
+          }
+        } catch (e) {
+          // Cross-origin frame: direct DOM inspection restricted by browser same-origin policy
+        }
+      }
+    }, 1500);
+
+    function saveUrls() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(urls));
+      } catch (e) {}
+    }
+
+    function normalizeUrl(raw) {
+      const clean = (raw || "").trim();
+      if (!clean) return "";
+      if (/^(javascript|vbscript|data):/i.test(clean)) return "";
+      if (/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(clean)) return clean;
+      return "https://" + clean;
+    }
+
+    function getGapSeconds() {
+      const input = document.getElementById("gapSeconds");
+      const val = parseFloat(input.value);
+      if (!isNaN(val) && val >= 1 && val <= 60) {
+        return val;
+      }
+      if (!isNaN(val) && val > 60) return 60;
+      if (!isNaN(val) && val >= 0.5) return val;
+      return 5;
+    }
+
+    function getGapMs() {
+      return getGapSeconds() * 1000;
+    }
+
+    function syncFromPreset() {
+      const preset = document.getElementById("gapPreset").value;
+      document.getElementById("gapSeconds").value = preset;
+    }
+
+    function syncFromInput() {
+      const input = document.getElementById("gapSeconds");
+      const preset = document.getElementById("gapPreset");
+      const raw = input.value.trim();
+      const matched = Array.from(preset.options).some(opt => opt.value === raw);
+      if (matched) {
+        preset.value = raw;
+      }
+    }
+
+    function clearBatchTimers() {
+      batchTimers.forEach(t => clearTimeout(t));
+      batchTimers = [];
+      if (countdownInterval) {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+      }
+      batchStatusMessage = "";
+      updateToolbarStatus();
+    }
+
+    function updateToolbarStatus() {
+      const btn5 = document.getElementById("btn5Slots");
+      const btn10 = document.getElementById("btn10Slots");
+      if (btn5) btn5.classList.toggle("active-slot", slotCount === 5);
+      if (btn10) btn10.classList.toggle("active-slot", slotCount === 10);
+
+      const statusEl = document.getElementById("toolbarStatus");
+      if (statusEl) {
+        if (batchStatusMessage) {
+          statusEl.textContent = slotCount + " Slots · " + batchStatusMessage;
+        } else {
+          statusEl.textContent = slotCount + " Slots · Next: #" + (nextIndex + 1);
         }
       }
 
-      function renderFrameContent(index, urlToLoad) {
-        const wrap = document.getElementById('frame-wrap-' + index);
-        if (!wrap) return;
-        wrap.innerHTML = '';
+      for (let i = 0; i < slotCount; i++) {
+        const card = document.getElementById("card-" + i);
+        if (card) {
+          card.classList.toggle("is-next", i === nextIndex);
+        }
+      }
+    }
 
-        if (!urlToLoad) {
-          const placeholder = document.createElement('div');
-          placeholder.className = 'placeholder';
-          placeholder.textContent = 'Idle — enter a URL and click Load Frame';
-          wrap.appendChild(placeholder);
+    function setSlotCount(count) {
+      clearBatchTimers();
+      slotCount = Math.max(1, Math.min(MAX_SLOTS, count));
+      if (nextIndex >= slotCount) nextIndex = 0;
+      renderGrid();
+    }
+
+    function setCardStatus(index, text, color) {
+      const status = document.getElementById("status-" + index);
+      if (status) {
+        status.textContent = text;
+        status.style.color = color;
+      }
+    }
+
+    function setCardMeta(index, text) {
+      slotMetaNotes[index] = text;
+      const meta = document.getElementById("meta-" + index);
+      if (meta) {
+        meta.textContent = text;
+      }
+    }
+
+    function disconnectSlotObserver(index) {
+      if (slotObservers[index]) {
+        try { slotObservers[index].disconnect(); } catch (e) {}
+        slotObservers[index] = null;
+      }
+    }
+
+    async function attemptBestEffortAutoplay(iframe, index) {
+      // 1. Always send safe postMessage play hints (ignored harmlessly if unsupported)
+      try {
+        if (iframe.contentWindow) {
+          iframe.contentWindow.postMessage('{"event":"command","func":"playVideo","args":""}', "*");
+          iframe.contentWindow.postMessage('{"method":"play"}', "*");
+          iframe.contentWindow.postMessage("play", "*");
+        }
+      } catch (e) {}
+
+      // 2. Same-origin accessible DOM: protect window.open, clean ads, and trigger video play
+      try {
+        const win = iframe.contentWindow;
+        const doc = iframe.contentDocument;
+        if (!doc || !win) {
+          setCardMeta(index, "Sandboxed · Cross-origin frame: browser restricts direct DOM/video control");
           return;
         }
 
-        const iframe = document.createElement('iframe');
-        iframe.setAttribute('referrerpolicy', 'no-referrer');
-        iframe.setAttribute('allow', 'autoplay; encrypted-media; fullscreen');
-        iframe.src = urlToLoad;
-        wrap.appendChild(iframe);
-      }
+        // Override popup opener inside accessible frame
+        try {
+          win.open = function () {
+            recordBlocked(index, 1);
+            return null;
+          };
+        } catch (e) {}
 
-      function loadSlot(index) {
-        const input = document.getElementById('input-' + index);
-        const rawValue = input ? input.value : urls[index];
-        const normalized = normalizeUrl(rawValue);
-
-        if (!normalized) {
-          loadedUrls[index] = '';
-          renderFrameContent(index, '');
-          setCardStatus(index, 'No URL');
-          return false;
-        }
-
-        urls[index] = normalized;
-        if (input && input.value !== normalized) {
-          input.value = normalized;
-        }
-        saveUrls();
-
-        loadedUrls[index] = normalized;
-        renderFrameContent(index, normalized);
-        setCardStatus(index, 'Loaded');
-        return true;
-      }
-
-      function clearSlot(index) {
-        loadedUrls[index] = '';
-        renderFrameContent(index, '');
-        setCardStatus(index, 'Cleared');
-      }
-
-      function renderGrid() {
-        gridEl.innerHTML = '';
-        updateControlBar();
-
-        for (let i = 0; i < slotCount; i++) {
-          const card = document.createElement('div');
-          card.className = 'card';
-
-          const header = document.createElement('div');
-          header.className = 'card-header';
-
-          const title = document.createElement('span');
-          title.textContent = '#' + (i + 1);
-
-          const statusEl = document.createElement('span');
-          statusEl.className = 'status-label';
-          statusEl.id = 'status-' + i;
-          statusEl.textContent = statuses[i];
-          statusEl.setAttribute('data-status', statuses[i]);
-
-          header.appendChild(title);
-          header.appendChild(statusEl);
-
-          const input = document.createElement('input');
-          input.type = 'url';
-          input.className = 'url-input';
-          input.id = 'input-' + i;
-          input.placeholder = 'https://example.com/page-' + (i + 1);
-          input.value = urls[i];
-          input.addEventListener('input', function (e) {
-            urls[i] = e.target.value;
-            saveUrls();
-          });
-          input.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              loadSlot(i);
+        // Intercept suspicious links inside accessible frame
+        try {
+          doc.addEventListener("click", function (ev) {
+            const a = ev.target && ev.target.closest ? ev.target.closest("a") : null;
+            if (a) {
+              const href = a.getAttribute("href") || "";
+              if (isAdUrl(href) || a.target === "_blank") {
+                ev.preventDefault();
+                ev.stopPropagation();
+                recordBlocked(index, 1);
+              }
             }
+          }, true);
+        } catch (e) {}
+
+        cleanDocumentAds(doc, index);
+
+        disconnectSlotObserver(index);
+        if (typeof MutationObserver !== "undefined" && doc.body) {
+          const observer = new MutationObserver(function () {
+            cleanDocumentAds(doc, index);
           });
-
-          const actions = document.createElement('div');
-          actions.className = 'card-actions';
-
-          const btnLoad = document.createElement('button');
-          btnLoad.type = 'button';
-          btnLoad.textContent = 'Load Frame';
-          btnLoad.addEventListener('click', function () {
-            loadSlot(i);
-          });
-
-          const btnClear = document.createElement('button');
-          btnClear.type = 'button';
-          btnClear.className = 'secondary';
-          btnClear.textContent = 'Clear';
-          btnClear.addEventListener('click', function () {
-            clearSlot(i);
-          });
-
-          actions.appendChild(btnLoad);
-          actions.appendChild(btnClear);
-
-          const frameWrap = document.createElement('div');
-          frameWrap.className = 'frame-wrap';
-          frameWrap.id = 'frame-wrap-' + i;
-
-          card.appendChild(header);
-          card.appendChild(input);
-          card.appendChild(actions);
-          card.appendChild(frameWrap);
-
-          gridEl.appendChild(card);
-          renderFrameContent(i, loadedUrls[i]);
+          observer.observe(doc.body, { childList: true, subtree: true });
+          slotObservers[index] = observer;
         }
-      }
 
-      function setSlotCount(count) {
-        clearBatchTimers();
-        slotCount = Math.max(1, Math.min(MAX_SLOTS, count));
-        renderGrid();
-      }
+        const videos = Array.from(doc.querySelectorAll("video"));
+        let playedUnmuted = false;
+        let playedMutedFallback = false;
 
-      function loadAllSequential() {
-        clearBatchTimers();
+        for (const video of videos) {
+          video.autoplay = true;
+          video.playsInline = true;
+          video.setAttribute("autoplay", "");
+          video.setAttribute("playsinline", "");
+          video.setAttribute("webkit-playsinline", "");
 
-        const activeIndices = [];
-        for (let i = 0; i < slotCount; i++) {
-          const val = (urls[i] || '').trim();
-          if (!val) {
-            loadedUrls[i] = '';
-            renderFrameContent(i, '');
-            setCardStatus(i, 'No URL');
-          } else {
-            activeIndices.push(i);
+          try {
+            await video.play();
+            playedUnmuted = true;
+          } catch (err) {
+            try {
+              video.muted = true;
+              video.setAttribute("muted", "");
+              await video.play();
+              playedMutedFallback = true;
+            } catch (err2) {}
           }
         }
 
-        if (activeIndices.length === 0) {
-          return;
+        if (!playedUnmuted && !playedMutedFallback) {
+          const playBtn = doc.querySelector(
+            ".vjs-big-play-button, .plyr__control--overlaid, .jw-icon-playback, [aria-label*='Play' i], button.play, .play-btn"
+          );
+          if (playBtn && typeof playBtn.click === "function") {
+            try { playBtn.click(); } catch (e) {}
+          }
         }
 
-        btnLoadAll.textContent = '▶ Loading (0/' + activeIndices.length + ')...';
+        if (playedUnmuted) {
+          setCardMeta(index, "Sandboxed · Same-origin: auto-play started & ad cleaner active");
+        } else if (playedMutedFallback) {
+          setCardMeta(index, "Sandboxed · Same-origin: auto-playing (muted fallback applied)");
+        } else {
+          setCardMeta(index, "Sandboxed · Same-origin: ad cleaner active, auto-play attempted");
+        }
+      } catch (securityErr) {
+        setCardMeta(index, "Sandboxed · Cross-origin frame: browser restricts direct DOM/video control");
+      }
+    }
 
-        activeIndices.forEach(function (slotIdx, stepIdx) {
-          const timerId = setTimeout(function () {
-            loadSlot(slotIdx);
-            const doneCount = stepIdx + 1;
-            if (doneCount >= activeIndices.length) {
-              btnLoadAll.textContent = '▶ Load All (2s gap)';
-            } else {
-              btnLoadAll.textContent = '▶ Loading (' + doneCount + '/' + activeIndices.length + ')...';
-            }
-          }, stepIdx * LOAD_DELAY_MS);
-          batchTimers.push(timerId);
+    function createProtectedIframe(url, index) {
+      const iframe = document.createElement("iframe");
+      iframe.src = url;
+      iframe.setAttribute("data-slot-index", String(index));
+      iframe.setAttribute("sandbox", IFRAME_SANDBOX);
+      iframe.setAttribute("referrerpolicy", "no-referrer");
+      iframe.setAttribute("allow", IFRAME_ALLOW);
+      iframe.setAttribute("allowfullscreen", "");
+
+      slotLoadTimestamps[index] = Date.now();
+      iframe.addEventListener("load", function () {
+        attemptBestEffortAutoplay(iframe, index);
+      });
+      return iframe;
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById("grid");
+      grid.innerHTML = "";
+
+      for (let i = 0; i < slotCount; i++) {
+        const val = urls[i] || "";
+        const normalized = normalizeUrl(val);
+
+        const card = document.createElement("div");
+        card.className = "card" + (i === nextIndex ? " is-next" : "");
+        card.id = "card-" + i;
+
+        const header = document.createElement("div");
+        header.className = "card-header";
+
+        const headerLeft = document.createElement("div");
+        headerLeft.className = "card-header-left";
+
+        const slotTitle = document.createElement("span");
+        slotTitle.textContent = "#" + (i + 1);
+
+        const shieldBadge = document.createElement("span");
+        shieldBadge.className = "card-shield";
+        shieldBadge.id = "shield-" + i;
+        shieldBadge.title = "Ads, popups, or hijack attempts blocked in this slot";
+        shieldBadge.textContent = "🛡 " + slotBlockedCounts[i];
+
+        headerLeft.appendChild(slotTitle);
+        headerLeft.appendChild(shieldBadge);
+
+        const headerRight = document.createElement("div");
+        headerRight.className = "card-header-right";
+
+        const openLink = document.createElement("a");
+        openLink.className = "open-link" + (normalized ? "" : " disabled");
+        openLink.id = "open-" + i;
+        openLink.href = normalized || "#";
+        openLink.target = "_blank";
+        openLink.rel = "noopener noreferrer";
+        openLink.textContent = "↗ Open Tab";
+        openLink.addEventListener("click", function (e) {
+          const currentUrl = normalizeUrl(urls[i]);
+          if (!currentUrl) {
+            e.preventDefault();
+          } else {
+            openLink.href = currentUrl;
+          }
         });
-      }
 
-      function unloadAll() {
-        clearBatchTimers();
-        for (let i = 0; i < MAX_SLOTS; i++) {
-          loadedUrls[i] = '';
-          statuses[i] = 'Idle';
-        }
-        renderGrid();
-      }
+        const statusSpan = document.createElement("span");
+        statusSpan.className = "status-text";
+        statusSpan.id = "status-" + i;
+        statusSpan.textContent = loadedFlags[i] ? "Loaded" : "Idle";
+        statusSpan.style.color = loadedFlags[i] ? "#4ade80" : "#94a3b8";
 
-      function openPasteModal() {
-        pasteError.textContent = '';
-        const existing = urls.slice(0, slotCount).filter(function (u) {
-          return u.trim().length > 0;
+        headerRight.appendChild(openLink);
+        headerRight.appendChild(statusSpan);
+        header.appendChild(headerLeft);
+        header.appendChild(headerRight);
+
+        const input = document.createElement("input");
+        input.className = "url-input";
+        input.id = "input-" + i;
+        input.type = "url";
+        input.placeholder = "Paste page_url (#" + (i + 1) + ")...";
+        input.value = val;
+        input.addEventListener("input", function () {
+          updateUrl(i, input.value);
         });
-        pasteTextarea.value = existing.join('\n');
-        pasteModalBackdrop.classList.add('open');
-        setTimeout(function () {
-          pasteTextarea.focus();
-          pasteTextarea.select();
-        }, 10);
-      }
+        input.addEventListener("keydown", function (e) {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            loadSlot(i);
+          }
+        });
 
-      function closePasteModal() {
-        pasteModalBackdrop.classList.remove('open');
-      }
+        const actions = document.createElement("div");
+        actions.className = "card-actions";
 
-      function applyPastedList() {
-        const lines = pasteTextarea.value
-          .split(/\r?\n/)
-          .map(function (line) {
-            return line.trim();
-          })
-          .filter(function (line) {
-            return line.length > 0;
-          })
-          .slice(0, MAX_SLOTS);
+        const btnLoad = document.createElement("button");
+        btnLoad.type = "button";
+        btnLoad.textContent = "Load Frame";
+        btnLoad.addEventListener("click", function () {
+          loadSlot(i);
+        });
 
-        if (lines.length === 0) {
-          pasteError.textContent = 'Please paste at least 1 URL.';
-          return;
+        const btnClear = document.createElement("button");
+        btnClear.type = "button";
+        btnClear.className = "secondary";
+        btnClear.textContent = "Clear";
+        btnClear.addEventListener("click", function () {
+          unloadSlot(i);
+        });
+
+        actions.appendChild(btnLoad);
+        actions.appendChild(btnClear);
+
+        const wrap = document.createElement("div");
+        wrap.className = "frame-wrap";
+        wrap.id = "wrap-" + i;
+
+        if (loadedFlags[i] && loadedUrls[i]) {
+          wrap.appendChild(createProtectedIframe(loadedUrls[i], i));
+        } else {
+          const placeholder = document.createElement("div");
+          placeholder.className = "placeholder";
+          placeholder.textContent = 'லிங்க்கை ஒட்டி "Load Frame" அழுத்தவும்';
+          wrap.appendChild(placeholder);
         }
 
-        clearBatchTimers();
+        const meta = document.createElement("div");
+        meta.className = "card-meta";
+        meta.id = "meta-" + i;
+        meta.textContent = slotMetaNotes[i];
 
-        for (let i = 0; i < MAX_SLOTS; i++) {
-          urls[i] = i < lines.length ? lines[i] : '';
-          loadedUrls[i] = '';
-          statuses[i] = 'Idle';
+        card.appendChild(header);
+        card.appendChild(input);
+        card.appendChild(actions);
+        card.appendChild(wrap);
+        card.appendChild(meta);
+        grid.appendChild(card);
+      }
+
+      updateToolbarStatus();
+    }
+
+    function updateUrl(index, value) {
+      const clean = value.trim();
+      urls[index] = clean;
+      saveUrls();
+      const linkEl = document.getElementById("open-" + index);
+      const normalized = normalizeUrl(clean);
+      if (linkEl) {
+        linkEl.href = normalized || "#";
+        linkEl.classList.toggle("disabled", !normalized);
+      }
+    }
+
+    function loadSlot(index) {
+      const input = document.getElementById("input-" + index);
+      const rawUrl = (input ? input.value : urls[index] || "").trim();
+      updateUrl(index, rawUrl);
+      const url = normalizeUrl(rawUrl);
+
+      const wrap = document.getElementById("wrap-" + index);
+      disconnectSlotObserver(index);
+
+      if (!url) {
+        loadedFlags[index] = false;
+        loadedUrls[index] = "";
+        if (wrap) {
+          wrap.innerHTML = '<div class="placeholder">லிங்க்கை ஒட்டி "Load Frame" அழுத்தவும்</div>';
         }
+        setCardStatus(index, "No URL", "#f87171");
+        setCardMeta(index, "No valid URL provided");
+        nextIndex = (index + 1) % slotCount;
+        updateToolbarStatus();
+        return false;
+      }
 
+      if (isAdUrl(url)) {
+        recordBlocked(index, 1);
+        loadedFlags[index] = false;
+        loadedUrls[index] = "";
+        if (wrap) {
+          wrap.innerHTML = '<div class="placeholder">Blocked ad/tracker URL</div>';
+        }
+        setCardStatus(index, "Blocked Ad URL", "#fbbf24");
+        setCardMeta(index, "Blocked known ad/tracker/redirect URL");
+        nextIndex = (index + 1) % slotCount;
+        updateToolbarStatus();
+        return false;
+      }
+
+      if (input && input.value !== url) {
+        input.value = url;
+        urls[index] = url;
         saveUrls();
-        slotCount = lines.length;
-        closePasteModal();
-        renderGrid();
       }
 
-      btn5Slots.addEventListener('click', function () {
-        setSlotCount(5);
-      });
+      loadedFlags[index] = true;
+      loadedUrls[index] = url;
 
-      btn10Slots.addEventListener('click', function () {
-        setSlotCount(10);
-      });
+      if (wrap) {
+        wrap.innerHTML = "";
+        wrap.appendChild(createProtectedIframe(url, index));
+      }
 
-      btnLoadAll.addEventListener('click', loadAllSequential);
-      btnUnloadAll.addEventListener('click', unloadAll);
-      btnPasteList.addEventListener('click', openPasteModal);
+      setCardStatus(index, "Loaded", "#4ade80");
+      setCardMeta(index, "Sandboxed (no top-redirect/popups) · Attempting auto-play...");
+      nextIndex = (index + 1) % slotCount;
+      updateToolbarStatus();
+      return true;
+    }
 
-      btnPasteClear.addEventListener('click', function () {
-        pasteTextarea.value = '';
-        pasteError.textContent = '';
-        pasteTextarea.focus();
-      });
+    function loadNextSlot() {
+      let targetIndex = -1;
+      for (let offset = 0; offset < slotCount; offset++) {
+        const idx = (nextIndex + offset) % slotCount;
+        if (!loadedFlags[idx] && (urls[idx] || "").trim()) {
+          targetIndex = idx;
+          break;
+        }
+      }
+      if (targetIndex === -1) {
+        targetIndex = nextIndex;
+      }
+      loadSlot(targetIndex);
+    }
 
-      btnPasteCancel.addEventListener('click', closePasteModal);
-      btnPasteApply.addEventListener('click', applyPastedList);
+    function unloadSlot(index) {
+      disconnectSlotObserver(index);
+      loadedFlags[index] = false;
+      loadedUrls[index] = "";
+      const wrap = document.getElementById("wrap-" + index);
+      if (wrap) {
+        wrap.innerHTML = '<div class="placeholder">Cleared</div>';
+      }
+      setCardStatus(index, "Cleared", "#f87171");
+      setCardMeta(index, "Sandboxed · Auto-play ready (cross-origin frames restrict direct DOM control)");
+    }
 
-      pasteModalBackdrop.addEventListener('click', function (e) {
-        if (e.target === pasteModalBackdrop) {
-          closePasteModal();
+    function clearAllFrames() {
+      clearBatchTimers();
+      nextIndex = 0;
+      for (let i = 0; i < MAX_SLOTS; i++) {
+        disconnectSlotObserver(i);
+        loadedFlags[i] = false;
+        loadedUrls[i] = "";
+        slotMetaNotes[i] = "Sandboxed · Auto-play ready (cross-origin frames restrict direct DOM control)";
+      }
+      for (let i = 0; i < slotCount; i++) {
+        const wrap = document.getElementById("wrap-" + i);
+        if (wrap) {
+          wrap.innerHTML = '<div class="placeholder">லிங்க்கை ஒட்டி "Load Frame" அழுத்தவும்</div>';
+        }
+        setCardStatus(i, "Idle", "#94a3b8");
+        setCardMeta(i, slotMetaNotes[i]);
+      }
+      updateToolbarStatus();
+    }
+
+    function loadAllStaggered() {
+      clearBatchTimers();
+      const gapMs = getGapMs();
+
+      const queue = [];
+      for (let i = 0; i < slotCount; i++) {
+        if ((urls[i] || "").trim()) {
+          queue.push(i);
+        } else {
+          loadedFlags[i] = false;
+          loadedUrls[i] = "";
+          setCardStatus(i, "No URL", "#f87171");
+        }
+      }
+
+      if (queue.length === 0) {
+        batchStatusMessage = "No URLs to load";
+        updateToolbarStatus();
+        return;
+      }
+
+      const schedule = queue.map((slotIdx, stepIdx) => ({
+        slotIdx,
+        triggerAt: Date.now() + stepIdx * gapMs
+      }));
+
+      queue.forEach((slotIdx, stepIdx) => {
+        if (stepIdx > 0) {
+          setCardStatus(slotIdx, "Next (#" + (slotIdx + 1) + ") queued...", "#38bdf8");
         }
       });
 
-      document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && pasteModalBackdrop.classList.contains('open')) {
-          closePasteModal();
+      function refreshCountdown() {
+        const now = Date.now();
+        const upcoming = schedule.find(item => item.triggerAt > now);
+        if (!upcoming) {
+          batchStatusMessage = "";
+          if (countdownInterval) {
+            clearInterval(countdownInterval);
+            countdownInterval = null;
+          }
+          updateToolbarStatus();
+          return;
         }
+        const secLeft = Math.max(1, Math.ceil((upcoming.triggerAt - now) / 1000));
+        batchStatusMessage = "Next: #" + (upcoming.slotIdx + 1) + " in " + secLeft + "s";
+        setCardStatus(upcoming.slotIdx, "Loading next in " + secLeft + "s", "#38bdf8");
+        updateToolbarStatus();
+      }
+
+      schedule.forEach((item, stepIdx) => {
+        const timer = setTimeout(() => {
+          loadSlot(item.slotIdx);
+          if (stepIdx === schedule.length - 1) {
+            clearBatchTimers();
+          } else {
+            refreshCountdown();
+          }
+        }, stepIdx * gapMs);
+        batchTimers.push(timer);
       });
 
-      loadSavedUrls();
+      if (schedule.length > 1) {
+        refreshCountdown();
+        countdownInterval = setInterval(refreshCountdown, 500);
+      }
+    }
+
+    function openBulkPaste() {
+      const backdrop = document.getElementById("pasteModalBackdrop");
+      const textarea = document.getElementById("pasteTextarea");
+      const errorEl = document.getElementById("pasteError");
+      errorEl.textContent = "";
+      textarea.value = urls.slice(0, slotCount).filter(u => u.trim()).join("\n");
+      backdrop.classList.add("open");
+      setTimeout(() => {
+        textarea.focus();
+        textarea.select();
+      }, 10);
+    }
+
+    function closeBulkPaste() {
+      document.getElementById("pasteModalBackdrop").classList.remove("open");
+    }
+
+    function clearPasteText() {
+      const textarea = document.getElementById("pasteTextarea");
+      textarea.value = "";
+      document.getElementById("pasteError").textContent = "";
+      textarea.focus();
+    }
+
+    function applyBulkPaste() {
+      const textarea = document.getElementById("pasteTextarea");
+      const errorEl = document.getElementById("pasteError");
+      const lines = textarea.value
+        .split(/\r?\n/)
+        .map(s => s.trim())
+        .filter(Boolean)
+        .slice(0, MAX_SLOTS);
+
+      if (lines.length === 0) {
+        errorEl.textContent = "Please paste at least 1 URL.";
+        return;
+      }
+
+      clearBatchTimers();
+      for (let i = 0; i < MAX_SLOTS; i++) {
+        disconnectSlotObserver(i);
+        urls[i] = i < lines.length ? lines[i] : "";
+        loadedFlags[i] = false;
+        loadedUrls[i] = "";
+        slotMetaNotes[i] = "Sandboxed · Auto-play ready (cross-origin frames restrict direct DOM control)";
+      }
+      saveUrls();
+      slotCount = Math.max(1, Math.min(MAX_SLOTS, lines.length));
+      nextIndex = 0;
+      closeBulkPaste();
       renderGrid();
-    })();
+    }
+
+    document.getElementById("pasteModalBackdrop").addEventListener("click", function (e) {
+      if (e.target === this) closeBulkPaste();
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && document.getElementById("pasteModalBackdrop").classList.contains("open")) {
+        closeBulkPaste();
+      }
+    });
+
+    renderGrid();
   </script>
 </body>
 </html>
