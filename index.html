@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Batch Stream Tester (5–10 Slots)</title>
-  <meta name="description" content="Standalone single-file HTML/CSS/JS batch URL iframe loader with 5–10 slots, sandbox anti-redirect protection, ad/popup blocker, best-effort video autoplay, and localStorage persistence." />
-  <meta property="og:title" content="Batch Stream Tester (5–10 Slots)" />
-  <meta property="og:description" content="Standalone single-file HTML/CSS/JS batch URL iframe loader with 5–10 slots, sandbox anti-redirect protection, ad/popup blocker, best-effort video autoplay, and localStorage persistence." />
+  <title>Batch Stream Tester (Unlimited Slots)</title>
+  <meta name="description" content="Standalone single-file HTML/CSS/JS dynamic batch URL iframe loader with unlimited slots, 2-column grid, instant loading, sandbox anti-redirect protection, ad/popup blocker, best-effort video autoplay, and localStorage persistence." />
+  <meta property="og:title" content="Batch Stream Tester (Unlimited Slots)" />
+  <meta property="og:description" content="Standalone single-file HTML/CSS/JS dynamic batch URL iframe loader with unlimited slots, 2-column grid, instant loading, sandbox anti-redirect protection, ad/popup blocker, best-effort video autoplay, and localStorage persistence." />
   <meta property="og:type" content="website" />
   <style>
     * { box-sizing: border-box; }
@@ -37,36 +37,6 @@
       border-radius: 10px;
       border: 1px solid #334155;
     }
-    .gap-box {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      background: #0f172a;
-      padding: 6px 10px;
-      border-radius: 8px;
-      border: 1px solid #334155;
-      font-size: 0.84rem;
-      color: #cbd5e1;
-    }
-    .gap-box label {
-      cursor: pointer;
-      user-select: none;
-    }
-    select, input[type="number"] {
-      background: #1e293b;
-      color: #f8fafc;
-      border: 1px solid #475569;
-      border-radius: 6px;
-      padding: 4px 6px;
-      font-size: 0.84rem;
-    }
-    select:focus, input[type="number"]:focus {
-      outline: none;
-      border-color: #38bdf8;
-    }
-    input[type="number"] {
-      width: 64px;
-    }
     button {
       border: none;
       border-radius: 8px;
@@ -91,11 +61,6 @@
     button.secondary {
       background: #334155;
       color: #e2e8f0;
-    }
-    button.secondary.active-slot {
-      background: #0284c7;
-      color: #fff;
-      box-shadow: 0 0 0 1px #38bdf8;
     }
     button.danger {
       background: #b91c1c;
@@ -129,10 +94,11 @@
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
     }
     .card {
+      min-width: 0;
       background: #1e293b;
       border: 1px solid #334155;
       border-radius: 10px;
@@ -148,6 +114,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
       gap: 6px;
       font-size: 0.85rem;
       font-weight: 700;
@@ -190,6 +157,18 @@
       font-size: 0.78rem;
       font-weight: 500;
       color: #94a3b8;
+    }
+    .remove-slot-btn {
+      padding: 2px 7px;
+      font-size: 0.72rem;
+      border-radius: 5px;
+      background: #334155;
+      color: #cbd5e1;
+      line-height: 1.3;
+    }
+    .remove-slot-btn:hover {
+      background: #b91c1c;
+      color: #fff;
     }
     .url-input {
       width: 100%;
@@ -260,7 +239,7 @@
     }
     .modal {
       width: 100%;
-      max-width: 520px;
+      max-width: 560px;
       background: #1e293b;
       border: 1px solid #334155;
       border-radius: 12px;
@@ -282,7 +261,7 @@
     }
     .modal textarea {
       width: 100%;
-      min-height: 200px;
+      min-height: 220px;
       resize: vertical;
       padding: 10px;
       border-radius: 8px;
@@ -311,36 +290,21 @@
   </style>
 </head>
 <body>
-  <h1>🎬 Batch Player / Page Loader (1–10 Slots)</h1>
+  <h1>🎬 Batch Player / Page Loader (Unlimited Slots)</h1>
   <p class="sub">
-    5 முதல் 10 பக்க லிங்க்குகளை ஒட்டி, வரிசையாக லோட் செய்து 1DM-இல் மீடியா லிங்க்குகள் பிடிக்கப்படுகிறதா என்று சோதிக்கவும். (Sandbox anti-redirect, ad/popup blocker &amp; best-effort autoplay active)
+    நீங்கள் எத்தனை பக்க லிங்க்குகளை வேண்டுமானாலும் ஒட்டினால், அத்தனை பிளேயர்களும் 2-காலம் கிரிட்டில் உடனடியாக (தாமதம் இன்றி) லோட் ஆகும். (Sandbox anti-redirect, ad/popup blocker &amp; best-effort autoplay active)
   </p>
 
   <div class="controls">
-    <button type="button" id="btn5Slots" class="secondary" onclick="setSlotCount(5)">5 Slots</button>
-    <button type="button" id="btn10Slots" class="secondary" onclick="setSlotCount(10)">10 Slots</button>
-
-    <div class="gap-box">
-      <label for="gapSeconds">Gap (s):</label>
-      <select id="gapPreset" onchange="syncFromPreset()" aria-label="Delay preset">
-        <option value="2">2s</option>
-        <option value="5" selected>5s</option>
-        <option value="8">8s</option>
-        <option value="10">10s</option>
-        <option value="15">15s</option>
-      </select>
-      <input id="gapSeconds" type="number" min="1" max="60" step="1" value="5" title="Seconds between slots" onchange="syncFromInput()" oninput="syncFromInput()" />
-      <span>sec</span>
-    </div>
-
+    <button type="button" class="secondary" onclick="addSlot()">➕ Add Slot</button>
     <button type="button" class="success" onclick="loadNextSlot()">⏭ Load Next</button>
-    <button type="button" id="btnLoadAll" onclick="loadAllStaggered()">▶ Load All</button>
+    <button type="button" id="btnLoadAll" onclick="loadAllImmediate()">▶ Load All</button>
     <button type="button" class="secondary" onclick="openBulkPaste()">📋 Paste List</button>
     <button type="button" class="danger" onclick="clearAllFrames()">✖ Unload All</button>
 
     <div class="toolbar-badges">
       <span id="globalShield" class="shield-badge" title="Popups, ad elements, and redirect/focus hijacks blocked">🛡 Blocked: 0</span>
-      <span id="toolbarStatus" class="toolbar-status">8 Slots · Next: #1</span>
+      <span id="toolbarStatus" class="toolbar-status">2 Slots · Next: #1</span>
     </div>
   </div>
 
@@ -349,24 +313,25 @@
   <div id="pasteModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pasteModalTitle">
     <div class="modal">
       <div class="modal-header">
-        <h2 id="pasteModalTitle">Paste URL List (1–10 Lines)</h2>
+        <h2 id="pasteModalTitle">Paste URL List (Any Count)</h2>
       </div>
       <p class="modal-hint">
-        ஒவ்வொரு வரியிலும் ஒரு page_url வீதம் பேஸ்ட் செய்யவும் (1–10 லிங்க்குகள்).
+        ஒவ்வொரு வரியிலும் ஒரு page_url வீதம் பேஸ்ட் செய்யவும் — நீங்கள் போடும் அத்தனை லிங்க்குகளுக்கும் பிளேயர் ஸ்லாட்டுகள் தானாக உருவாகும்.
       </p>
-      <textarea id="pasteTextarea" placeholder="https://example.com/stream-1&#10;https://example.com/stream-2&#10;..."></textarea>
+      <textarea id="pasteTextarea" placeholder="https://example.com/stream-1&#10;https://example.com/stream-2&#10;https://example.com/stream-3&#10;..."></textarea>
       <div id="pasteError" class="modal-error"></div>
       <div class="modal-actions">
         <button type="button" class="secondary" onclick="clearPasteText()">Clear Text</button>
         <button type="button" class="secondary" onclick="closeBulkPaste()">Cancel</button>
-        <button type="button" onclick="applyBulkPaste()">Apply URLs</button>
+        <button type="button" class="secondary" onclick="applyBulkPaste(false)">Apply URLs</button>
+        <button type="button" onclick="applyBulkPaste(true)">Apply &amp; Load All</button>
       </div>
     </div>
   </div>
 
   <script>
     const STORAGE_KEY = "batch_stream_urls_v1";
-    const MAX_SLOTS = 10;
+    const DEFAULT_META_NOTE = "Sandboxed · Auto-play ready (cross-origin frames restrict direct DOM control)";
     const IFRAME_SANDBOX = "allow-scripts allow-same-origin allow-forms allow-presentation";
     const IFRAME_ALLOW = "autoplay; encrypted-media; fullscreen; picture-in-picture";
 
@@ -406,32 +371,46 @@
       "iframe[src*='propeller']"
     ];
 
-    let slotCount = 8;
     let urls = [];
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
       if (Array.isArray(saved)) {
-        urls = saved.slice(0, MAX_SLOTS).map(v => (typeof v === "string" ? v : ""));
+        urls = saved.map(v => (typeof v === "string" ? v : ""));
       }
     } catch (e) {
       urls = [];
     }
-    while (urls.length < MAX_SLOTS) urls.push("");
 
-    let loadedFlags = Array(MAX_SLOTS).fill(false);
-    let loadedUrls = Array(MAX_SLOTS).fill("");
-    let slotMetaNotes = Array(MAX_SLOTS).fill("Sandboxed · Auto-play ready (cross-origin frames restrict direct DOM control)");
-    let slotBlockedCounts = Array(MAX_SLOTS).fill(0);
-    let slotLoadTimestamps = Array(MAX_SLOTS).fill(0);
-    let slotObservers = Array(MAX_SLOTS).fill(null);
+    // Trim trailing empty slots only if there are more than 2, otherwise keep at least 2 slots by default
+    while (urls.length > 2 && !urls[urls.length - 1].trim()) {
+      urls.pop();
+    }
+    while (urls.length < 2) {
+      urls.push("");
+    }
+
+    let slotCount = urls.length;
+    let loadedFlags = Array(slotCount).fill(false);
+    let loadedUrls = Array(slotCount).fill("");
+    let slotMetaNotes = Array(slotCount).fill(DEFAULT_META_NOTE);
+    let slotBlockedCounts = Array(slotCount).fill(0);
+    let slotLoadTimestamps = Array(slotCount).fill(0);
+    let slotObservers = Array(slotCount).fill(null);
     let globalBlockedCount = 0;
 
     let nextIndex = 0;
-    let batchTimers = [];
-    let countdownInterval = null;
-    let batchStatusMessage = "";
     let lastUserPointerAt = 0;
     let lastFocusedElement = null;
+
+    function ensureSlotArrays(targetCount) {
+      while (urls.length < targetCount) urls.push("");
+      while (loadedFlags.length < targetCount) loadedFlags.push(false);
+      while (loadedUrls.length < targetCount) loadedUrls.push("");
+      while (slotMetaNotes.length < targetCount) slotMetaNotes.push(DEFAULT_META_NOTE);
+      while (slotBlockedCounts.length < targetCount) slotBlockedCounts.push(0);
+      while (slotLoadTimestamps.length < targetCount) slotLoadTimestamps.push(0);
+      while (slotObservers.length < targetCount) slotObservers.push(null);
+    }
 
     function isAdUrl(url) {
       if (!url) return false;
@@ -442,7 +421,7 @@
     function recordBlocked(slotIndex, reasonCount) {
       const amount = reasonCount || 1;
       globalBlockedCount += amount;
-      if (typeof slotIndex === "number" && slotIndex >= 0 && slotIndex < MAX_SLOTS) {
+      if (typeof slotIndex === "number" && slotIndex >= 0 && slotIndex < slotCount) {
         slotBlockedCounts[slotIndex] += amount;
         const badge = document.getElementById("shield-" + slotIndex);
         if (badge) {
@@ -455,10 +434,9 @@
       }
     }
 
-    /* 1. Parent-page Anti-Redirect, Popup & Focus-Steal Guards */
+    /* Parent-page Anti-Redirect, Popup & Focus-Steal Guards */
     (function installParentGuards() {
-      const nativeOpen = window.open;
-      window.open = function (targetUrl) {
+      window.open = function () {
         recordBlocked(-1, 1);
         return null;
       };
@@ -601,15 +579,13 @@
           if (doc) {
             cleanDocumentAds(doc, i);
           }
-        } catch (e) {
-          // Cross-origin frame: direct DOM inspection restricted by browser same-origin policy
-        }
+        } catch (e) {}
       }
     }, 1500);
 
     function saveUrls() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(urls));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(urls.slice(0, slotCount)));
       } catch (e) {}
     }
 
@@ -621,60 +597,11 @@
       return "https://" + clean;
     }
 
-    function getGapSeconds() {
-      const input = document.getElementById("gapSeconds");
-      const val = parseFloat(input.value);
-      if (!isNaN(val) && val >= 1 && val <= 60) {
-        return val;
-      }
-      if (!isNaN(val) && val > 60) return 60;
-      if (!isNaN(val) && val >= 0.5) return val;
-      return 5;
-    }
-
-    function getGapMs() {
-      return getGapSeconds() * 1000;
-    }
-
-    function syncFromPreset() {
-      const preset = document.getElementById("gapPreset").value;
-      document.getElementById("gapSeconds").value = preset;
-    }
-
-    function syncFromInput() {
-      const input = document.getElementById("gapSeconds");
-      const preset = document.getElementById("gapPreset");
-      const raw = input.value.trim();
-      const matched = Array.from(preset.options).some(opt => opt.value === raw);
-      if (matched) {
-        preset.value = raw;
-      }
-    }
-
-    function clearBatchTimers() {
-      batchTimers.forEach(t => clearTimeout(t));
-      batchTimers = [];
-      if (countdownInterval) {
-        clearInterval(countdownInterval);
-        countdownInterval = null;
-      }
-      batchStatusMessage = "";
-      updateToolbarStatus();
-    }
-
     function updateToolbarStatus() {
-      const btn5 = document.getElementById("btn5Slots");
-      const btn10 = document.getElementById("btn10Slots");
-      if (btn5) btn5.classList.toggle("active-slot", slotCount === 5);
-      if (btn10) btn10.classList.toggle("active-slot", slotCount === 10);
-
       const statusEl = document.getElementById("toolbarStatus");
+      const loadedCount = loadedFlags.slice(0, slotCount).filter(Boolean).length;
       if (statusEl) {
-        if (batchStatusMessage) {
-          statusEl.textContent = slotCount + " Slots · " + batchStatusMessage;
-        } else {
-          statusEl.textContent = slotCount + " Slots · Next: #" + (nextIndex + 1);
-        }
+        statusEl.textContent = slotCount + " Slots · Loaded: " + loadedCount + "/" + slotCount + " · Next: #" + (nextIndex + 1);
       }
 
       for (let i = 0; i < slotCount; i++) {
@@ -683,13 +610,6 @@
           card.classList.toggle("is-next", i === nextIndex);
         }
       }
-    }
-
-    function setSlotCount(count) {
-      clearBatchTimers();
-      slotCount = Math.max(1, Math.min(MAX_SLOTS, count));
-      if (nextIndex >= slotCount) nextIndex = 0;
-      renderGrid();
     }
 
     function setCardStatus(index, text, color) {
@@ -716,7 +636,6 @@
     }
 
     async function attemptBestEffortAutoplay(iframe, index) {
-      // 1. Always send safe postMessage play hints (ignored harmlessly if unsupported)
       try {
         if (iframe.contentWindow) {
           iframe.contentWindow.postMessage('{"event":"command","func":"playVideo","args":""}', "*");
@@ -725,7 +644,6 @@
         }
       } catch (e) {}
 
-      // 2. Same-origin accessible DOM: protect window.open, clean ads, and trigger video play
       try {
         const win = iframe.contentWindow;
         const doc = iframe.contentDocument;
@@ -734,7 +652,6 @@
           return;
         }
 
-        // Override popup opener inside accessible frame
         try {
           win.open = function () {
             recordBlocked(index, 1);
@@ -742,7 +659,6 @@
           };
         } catch (e) {}
 
-        // Intercept suspicious links inside accessible frame
         try {
           doc.addEventListener("click", function (ev) {
             const a = ev.target && ev.target.closest ? ev.target.closest("a") : null;
@@ -829,7 +745,39 @@
       return iframe;
     }
 
+    function addSlot() {
+      slotCount += 1;
+      ensureSlotArrays(slotCount);
+      saveUrls();
+      renderGrid();
+    }
+
+    function removeSlot(index) {
+      if (slotCount <= 1) {
+        urls[0] = "";
+        unloadSlot(0);
+        const inp = document.getElementById("input-0");
+        if (inp) inp.value = "";
+        updateUrl(0, "");
+        return;
+      }
+      disconnectSlotObserver(index);
+      urls.splice(index, 1);
+      loadedFlags.splice(index, 1);
+      loadedUrls.splice(index, 1);
+      slotMetaNotes.splice(index, 1);
+      slotBlockedCounts.splice(index, 1);
+      slotLoadTimestamps.splice(index, 1);
+      slotObservers.splice(index, 1);
+
+      slotCount = urls.length;
+      if (nextIndex >= slotCount) nextIndex = 0;
+      saveUrls();
+      renderGrid();
+    }
+
     function renderGrid() {
+      ensureSlotArrays(slotCount);
       const grid = document.getElementById("grid");
       grid.innerHTML = "";
 
@@ -884,8 +832,18 @@
         statusSpan.textContent = loadedFlags[i] ? "Loaded" : "Idle";
         statusSpan.style.color = loadedFlags[i] ? "#4ade80" : "#94a3b8";
 
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.className = "remove-slot-btn";
+        removeBtn.title = "Remove slot #" + (i + 1);
+        removeBtn.textContent = "×";
+        removeBtn.addEventListener("click", function () {
+          removeSlot(i);
+        });
+
         headerRight.appendChild(openLink);
         headerRight.appendChild(statusSpan);
+        headerRight.appendChild(removeBtn);
         header.appendChild(headerLeft);
         header.appendChild(headerRight);
 
@@ -1048,95 +1006,43 @@
         wrap.innerHTML = '<div class="placeholder">Cleared</div>';
       }
       setCardStatus(index, "Cleared", "#f87171");
-      setCardMeta(index, "Sandboxed · Auto-play ready (cross-origin frames restrict direct DOM control)");
+      setCardMeta(index, DEFAULT_META_NOTE);
+      updateToolbarStatus();
     }
 
     function clearAllFrames() {
-      clearBatchTimers();
       nextIndex = 0;
-      for (let i = 0; i < MAX_SLOTS; i++) {
+      for (let i = 0; i < slotCount; i++) {
         disconnectSlotObserver(i);
         loadedFlags[i] = false;
         loadedUrls[i] = "";
-        slotMetaNotes[i] = "Sandboxed · Auto-play ready (cross-origin frames restrict direct DOM control)";
-      }
-      for (let i = 0; i < slotCount; i++) {
+        slotMetaNotes[i] = DEFAULT_META_NOTE;
         const wrap = document.getElementById("wrap-" + i);
         if (wrap) {
           wrap.innerHTML = '<div class="placeholder">லிங்க்கை ஒட்டி "Load Frame" அழுத்தவும்</div>';
         }
         setCardStatus(i, "Idle", "#94a3b8");
-        setCardMeta(i, slotMetaNotes[i]);
+        setCardMeta(i, DEFAULT_META_NOTE);
       }
       updateToolbarStatus();
     }
 
-    function loadAllStaggered() {
-      clearBatchTimers();
-      const gapMs = getGapMs();
-
-      const queue = [];
+    function loadAllImmediate() {
       for (let i = 0; i < slotCount; i++) {
         if ((urls[i] || "").trim()) {
-          queue.push(i);
+          loadSlot(i);
         } else {
           loadedFlags[i] = false;
           loadedUrls[i] = "";
+          const wrap = document.getElementById("wrap-" + i);
+          if (wrap) {
+            wrap.innerHTML = '<div class="placeholder">லிங்க்கை ஒட்டி "Load Frame" அழுத்தவும்</div>';
+          }
           setCardStatus(i, "No URL", "#f87171");
+          setCardMeta(i, "No valid URL provided");
         }
       }
-
-      if (queue.length === 0) {
-        batchStatusMessage = "No URLs to load";
-        updateToolbarStatus();
-        return;
-      }
-
-      const schedule = queue.map((slotIdx, stepIdx) => ({
-        slotIdx,
-        triggerAt: Date.now() + stepIdx * gapMs
-      }));
-
-      queue.forEach((slotIdx, stepIdx) => {
-        if (stepIdx > 0) {
-          setCardStatus(slotIdx, "Next (#" + (slotIdx + 1) + ") queued...", "#38bdf8");
-        }
-      });
-
-      function refreshCountdown() {
-        const now = Date.now();
-        const upcoming = schedule.find(item => item.triggerAt > now);
-        if (!upcoming) {
-          batchStatusMessage = "";
-          if (countdownInterval) {
-            clearInterval(countdownInterval);
-            countdownInterval = null;
-          }
-          updateToolbarStatus();
-          return;
-        }
-        const secLeft = Math.max(1, Math.ceil((upcoming.triggerAt - now) / 1000));
-        batchStatusMessage = "Next: #" + (upcoming.slotIdx + 1) + " in " + secLeft + "s";
-        setCardStatus(upcoming.slotIdx, "Loading next in " + secLeft + "s", "#38bdf8");
-        updateToolbarStatus();
-      }
-
-      schedule.forEach((item, stepIdx) => {
-        const timer = setTimeout(() => {
-          loadSlot(item.slotIdx);
-          if (stepIdx === schedule.length - 1) {
-            clearBatchTimers();
-          } else {
-            refreshCountdown();
-          }
-        }, stepIdx * gapMs);
-        batchTimers.push(timer);
-      });
-
-      if (schedule.length > 1) {
-        refreshCountdown();
-        countdownInterval = setInterval(refreshCountdown, 500);
-      }
+      updateToolbarStatus();
     }
 
     function openBulkPaste() {
@@ -1163,33 +1069,40 @@
       textarea.focus();
     }
 
-    function applyBulkPaste() {
+    function applyBulkPaste(autoLoad) {
       const textarea = document.getElementById("pasteTextarea");
       const errorEl = document.getElementById("pasteError");
       const lines = textarea.value
         .split(/\r?\n/)
         .map(s => s.trim())
-        .filter(Boolean)
-        .slice(0, MAX_SLOTS);
+        .filter(Boolean);
 
       if (lines.length === 0) {
         errorEl.textContent = "Please paste at least 1 URL.";
         return;
       }
 
-      clearBatchTimers();
-      for (let i = 0; i < MAX_SLOTS; i++) {
+      for (let i = 0; i < slotObservers.length; i++) {
         disconnectSlotObserver(i);
-        urls[i] = i < lines.length ? lines[i] : "";
-        loadedFlags[i] = false;
-        loadedUrls[i] = "";
-        slotMetaNotes[i] = "Sandboxed · Auto-play ready (cross-origin frames restrict direct DOM control)";
       }
+
+      urls = lines.slice();
+      slotCount = urls.length;
+      loadedFlags = Array(slotCount).fill(false);
+      loadedUrls = Array(slotCount).fill("");
+      slotMetaNotes = Array(slotCount).fill(DEFAULT_META_NOTE);
+      slotBlockedCounts = Array(slotCount).fill(0);
+      slotLoadTimestamps = Array(slotCount).fill(0);
+      slotObservers = Array(slotCount).fill(null);
+
       saveUrls();
-      slotCount = Math.max(1, Math.min(MAX_SLOTS, lines.length));
       nextIndex = 0;
       closeBulkPaste();
       renderGrid();
+
+      if (autoLoad) {
+        loadAllImmediate();
+      }
     }
 
     document.getElementById("pasteModalBackdrop").addEventListener("click", function (e) {
